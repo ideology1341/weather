@@ -5,7 +5,9 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1f7a4d">
 <link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
+#map{height:320px;border-radius:10px;z-index:0}#slide{width:100%}
 :root{--bg:#eef3ee;--card:#fff;--ink:#17261d;--sub:#56685c;--line:#cfdbd1;--acc:#1f7a4d;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#101813;--card:#19241d;--ink:#e6efe8;--sub:#9db0a3;--line:#2e3f34;--acc:#6bcf98;color-scheme:dark}}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
@@ -30,6 +32,11 @@ svg{width:100%;height:auto;fill:var(--sub);font-size:11px}
  <div id="now"></div>
  <p><button id="reload">更新する</button></p>
 </div>
+<h2>雨雲レーダー</h2>
+<div id="map"></div>
+<input type="range" id="slide" aria-label="時刻" min="0" max="0">
+<div class="row"><span id="rtime">読み込み中</span><button id="rload">最新にする</button></div>
+<p><small>出典: 気象庁ホームページ（高解像度降水ナウキャスト）を加工して表示。地図: 地理院タイル</small></p>
 <h2>履歴</h2>
 <div class="row">
  <input type="date" id="from" aria-label="開始日"> 〜 <input type="date" id="to" aria-label="終了日">
@@ -86,4 +93,32 @@ const iso=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'
 $('from').value=iso(13);$('to').value=iso(0);
 $('reload').onclick=current;$('show').onclick=history;$('key').onchange=draw;
 current();history();
-</script></body></html>
+</script><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(()=>{
+const el=id=>document.getElementById(id);
+if(!window.L){el('rtime').textContent='地図を読み込めませんでした。通信を確認して開き直してください。';return}
+const here=[34.98,135.19],base='https://www.jma.go.jp/bosai/jmatile/data/nowc/';
+const map=L.map('map',{center:here,zoom:8,minZoom:6,maxZoom:10,zoomSnap:2,zoomDelta:2});
+L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{attribution:'地理院タイル'}).addTo(map);
+L.circleMarker(here,{radius:7,color:'#d1242f'}).addTo(map);
+const rain=L.tileLayer('',{opacity:.7,zIndex:2,attribution:'気象庁'}).addTo(map);
+let list=[];
+const date=t=>new Date(Date.UTC(+t.slice(0,4),t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12)));
+function show(){
+ const x=list[el('slide').value];
+ rain.setUrl(base+x.basetime+'/none/'+x.validtime+'/surf/hrpns/{z}/{x}/{y}.png');
+ el('rtime').textContent=date(x.validtime).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})+(x.basetime===x.validtime?' 実況':' 予報');
+}
+async function load(){
+ try{
+  const [a,b]=await Promise.all(['N1','N2'].map(n=>fetch(base+'targetTimes_'+n+'.json',{cache:'no-store'}).then(r=>r.json())));
+  const past=a.sort((p,q)=>p.validtime.localeCompare(q.validtime)).slice(-13);
+  list=past.concat(b.sort((p,q)=>p.validtime.localeCompare(q.validtime)));
+  el('slide').max=list.length-1;el('slide').value=past.length-1;show();
+ }catch(e){el('rtime').textContent='雨雲を取得できませんでした。'}
+}
+el('slide').oninput=()=>list.length&&show();el('rload').onclick=load;load();
+})();
+</script>
+</body></html>
