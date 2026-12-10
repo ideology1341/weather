@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>上本庄の気象</title>
+<style>
+:root{--bg:#eef3ee;--card:#fff;--ink:#17261d;--sub:#56685c;--line:#cfdbd1;--acc:#1f7a4d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101813;--card:#19241d;--ink:#e6efe8;--sub:#9db0a3;--line:#2e3f34;--acc:#6bcf98;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.3rem;margin:0}h2{font-size:1.05rem;margin:24px 0 8px}
+small,p{color:var(--sub)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+#temp{font-size:3.4rem;font-weight:700;line-height:1.1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:var(--bg);border:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem;white-space:nowrap}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+svg{width:100%;height:auto;fill:var(--sub);font-size:11px}
+</style></head><body><main>
+<h1>三田市上本庄の気象</h1>
+<div class="box" style="margin-top:12px">
+ <small id="time">読み込み中</small>
+ <div id="temp">--</div>
+ <div id="now"></div>
+ <p><button id="reload">更新する</button></p>
+</div>
+<h2>履歴</h2>
+<div class="row">
+ <input type="date" id="from" aria-label="開始日"> 〜 <input type="date" id="to" aria-label="終了日">
+ <button id="show">表示する</button>
+</div>
+<p class="row">グラフ <select id="key">
+ <option value="temperature_2m_max">最高気温 ℃</option>
+ <option value="temperature_2m_min">最低気温 ℃</option>
+ <option value="relative_humidity_2m_mean">平均湿度 %</option>
+ <option value="shortwave_radiation_sum">日射量 MJ/㎡</option>
+ <option value="sunshine_duration">日照時間 h</option>
+</select></p>
+<div class="box"><svg id="chart" viewBox="0 0 340 180"></svg></div>
+<div class="scroll"><table id="table"></table></div>
+<p id="msg" role="status"></p>
+<p><small>数値は気象モデルによる推定値で、現地の実測値ではありません。当日分には予報を含みます。データ: Open-Meteo.com (CC BY 4.0)</small></p>
+</main>
+<script>
+const PLACE='latitude=34.98&longitude=135.19&timezone=Asia%2FTokyo';
+const $=id=>document.getElementById(id);
+const sky=c=>c===0?'快晴':c<=2?'晴れ':c===3?'くもり':c<=48?'霧':c<=57?'霧雨':c<=67?'雨':c<=77?'雪':c<=82?'にわか雨':c<=86?'にわか雪':'雷雨';
+const f=(v,d=1)=>v==null?'-':v.toFixed(d);
+let days=null;
+async function get(url){const r=await fetch(url);if(!r.ok)throw 0;return r.json()}
+async function current(){
+ $('time').textContent='読み込み中';
+ try{
+  const c=(await get('https://api.open-meteo.com/v1/forecast?'+PLACE+'&current=temperature_2m,relative_humidity_2m,weather_code,shortwave_radiation')).current;
+  $('time').textContent=c.time.replace('T',' ')+' 時点';
+  $('temp').textContent=f(c.temperature_2m)+'℃';
+  $('now').textContent=`${sky(c.weather_code)}　湿度 ${c.relative_humidity_2m}%　日射 ${f(c.shortwave_radiation,0)} W/㎡`;
+ }catch(e){$('time').textContent='取得できませんでした。通信を確認して「更新する」を押してください。'}
+}
+async function history(){
+ const a=$('from').value,b=$('to').value;
+ if(!a||!b||a>b){$('msg').textContent='開始日と終了日を正しく選んでください。';return}
+ $('msg').textContent='読み込み中';
+ try{
+  const d=(await get('https://historical-forecast-api.open-meteo.com/v1/forecast?'+PLACE+`&start_date=${a}&end_date=${b}&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,shortwave_radiation_sum,sunshine_duration`)).daily;
+  d.sunshine_duration=d.sunshine_duration.map(v=>v==null?null:v/3600);
+  days=d;draw();$('msg').textContent='';
+ }catch(e){$('msg').textContent='履歴を取得できませんでした。期間を短くするか、通信を確認してください。'}
+}
+function draw(){
+ if(!days)return;
+ const t=days.time,v=days[$('key').value],ok=v.filter(x=>x!=null);
+ const lo=Math.min(0,...ok),hi=Math.max(1,...ok),y=x=>150-(x-lo)/(hi-lo)*135,w=300/t.length;
+ $('chart').innerHTML=v.map((x,i)=>x==null?'':`<rect style="fill:var(--acc)" x="${35+i*w}" y="${Math.min(y(x),y(0))}" width="${w*.8}" height="${Math.abs(y(x)-y(0))}"/>`).join('')+
+  `<text x="0" y="18">${f(hi)}</text><text x="0" y="153">${f(lo)}</text><text x="35" y="172">${t[0].slice(5)}</text><text x="335" y="172" text-anchor="end">${t[t.length-1].slice(5)}</text>`;
+ $('table').innerHTML='<tr><th>日付</th><th>天気</th><th>最高℃</th><th>最低℃</th><th>湿度%</th><th>日射MJ</th><th>日照h</th></tr>'+
+  t.map((day,i)=>`<tr><td>${day}</td><td>${days.weather_code[i]==null?'-':sky(days.weather_code[i])}</td><td>${f(days.temperature_2m_max[i])}</td><td>${f(days.temperature_2m_min[i])}</td><td>${f(days.relative_humidity_2m_mean[i],0)}</td><td>${f(days.shortwave_radiation_sum[i])}</td><td>${f(days.sunshine_duration[i])}</td></tr>`).reverse().join('');
+}
+const iso=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
+$('from').value=iso(13);$('to').value=iso(0);
+$('reload').onclick=current;$('show').onclick=history;$('key').onchange=draw;
+current();history();
+</script></body></html>
