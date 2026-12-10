@@ -35,7 +35,7 @@ svg{width:100%;height:auto;fill:var(--sub);font-size:11px}
 <h2>雨雲レーダー</h2>
 <div id="map"></div>
 <input type="range" id="slide" aria-label="時刻" min="0" max="0">
-<div class="row"><span id="rtime">読み込み中</span><button id="rload">最新にする</button></div>
+<div class="row"><span id="rtime">読み込み中</span><button id="rload">最新にする</button><button id="home">上本庄922へ</button></div>
 <p><small>出典: 気象庁ホームページ（高解像度降水ナウキャスト）を加工して表示。地図: 地理院タイル</small></p>
 <h2>履歴</h2>
 <div class="row">
@@ -55,7 +55,7 @@ svg{width:100%;height:auto;fill:var(--sub);font-size:11px}
 <p><small>数値は気象モデルによる推定値で、現地の実測値ではありません。当日分には予報を含みます。データ: Open-Meteo.com (CC BY 4.0)</small></p>
 </main>
 <script>
-const PLACE='latitude=34.98&longitude=135.19&timezone=Asia%2FTokyo';
+const PLACE='latitude=34.9807&longitude=135.1958&timezone=Asia%2FTokyo';
 const $=id=>document.getElementById(id);
 const sky=c=>c===0?'快晴':c<=2?'晴れ':c===3?'くもり':c<=48?'霧':c<=57?'霧雨':c<=67?'雨':c<=77?'雪':c<=82?'にわか雨':c<=86?'にわか雪':'雷雨';
 const f=(v,d=1)=>v==null?'-':v.toFixed(d);
@@ -98,8 +98,8 @@ current();history();
 (()=>{
 const el=id=>document.getElementById(id);
 if(!window.L){el('rtime').textContent='地図を読み込めませんでした。通信を確認して開き直してください。';return}
-const here=[34.98,135.19],base='https://www.jma.go.jp/bosai/jmatile/data/nowc/';
-const map=L.map('map',{center:here,zoom:8,minZoom:6,maxZoom:10,zoomSnap:2,zoomDelta:2});
+const here=[34.9807,135.1958],base='https://www.jma.go.jp/bosai/jmatile/data/nowc/';
+const map=L.map('map',{center:here,zoom:10,minZoom:6,maxZoom:10,zoomSnap:2,zoomDelta:2});
 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{attribution:'地理院タイル'}).addTo(map);
 L.circleMarker(here,{radius:7,color:'#d1242f'}).addTo(map);
 const rain=L.tileLayer('',{opacity:.7,zIndex:2,attribution:'気象庁'}).addTo(map);
@@ -118,6 +118,7 @@ async function load(){
   el('slide').max=list.length-1;el('slide').value=past.length-1;show();
  }catch(e){el('rtime').textContent='雨雲を取得できませんでした。'}
 }
+el('home').onclick=()=>map.setView(here,10);
 el('slide').oninput=()=>list.length&&show();el('rload').onclick=load;load();
 })();
 </script>
