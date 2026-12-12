@@ -44,6 +44,7 @@ svg{width:100%;height:auto;fill:var(--sub);font-size:11px}
  <button id="show">表示する</button>
 </div>
 <p class="row">グラフ <select id="key">
+ <option value="precipitation_sum">降水量 mm</option>
  <option value="temperature_2m_max">最高気温 ℃</option>
  <option value="temperature_2m_min">最低気温 ℃</option>
  <option value="relative_humidity_2m_mean">平均湿度 %</option>
@@ -65,10 +66,10 @@ async function get(url){const r=await fetch(url);if(!r.ok)throw 0;return r.json(
 async function current(){
  $('time').textContent='読み込み中';
  try{
-  const c=(await get('https://api.open-meteo.com/v1/forecast?'+PLACE+'&current=temperature_2m,relative_humidity_2m,weather_code,shortwave_radiation')).current;
+  const j=(await get('https://api.open-meteo.com/v1/forecast?'+PLACE+'&current=temperature_2m,relative_humidity_2m,weather_code,shortwave_radiation,precipitation&daily=precipitation_sum&forecast_days=1'));const c=j.current;
   $('time').textContent=c.time.replace('T',' ')+' 時点';
   $('temp').textContent=f(c.temperature_2m)+'℃';
-  $('now').textContent=`${sky(c.weather_code)}　湿度 ${c.relative_humidity_2m}%　日射 ${f(c.shortwave_radiation,0)} W/㎡`;
+  $('now').textContent=`${sky(c.weather_code)}　湿度 ${c.relative_humidity_2m}%　日射 ${f(c.shortwave_radiation,0)} W/㎡　降水 ${f(c.precipitation)} mm（今日の合計 ${f(j.daily.precipitation_sum[0])} mm・予報含む）`;
  }catch(e){$('time').textContent='取得できませんでした。通信を確認して「更新する」を押してください。'}
 }
 async function history(){
@@ -76,7 +77,7 @@ async function history(){
  if(!a||!b||a>b){$('msg').textContent='開始日と終了日を正しく選んでください。';return}
  $('msg').textContent='読み込み中';
  try{
-  const d=(await get('https://historical-forecast-api.open-meteo.com/v1/forecast?'+PLACE+`&start_date=${a}&end_date=${b}&daily=weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,shortwave_radiation_sum,sunshine_duration`)).daily;
+  const d=(await get('https://historical-forecast-api.open-meteo.com/v1/forecast?'+PLACE+`&start_date=${a}&end_date=${b}&daily=precipitation_sum,weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,shortwave_radiation_sum,sunshine_duration`)).daily;
   d.sunshine_duration=d.sunshine_duration.map(v=>v==null?null:v/3600);
   days=d;draw();$('msg').textContent='';
  }catch(e){$('msg').textContent='履歴を取得できませんでした。期間を短くするか、通信を確認してください。'}
@@ -87,8 +88,8 @@ function draw(){
  const lo=Math.min(0,...ok),hi=Math.max(1,...ok),y=x=>150-(x-lo)/(hi-lo)*135,w=300/t.length;
  $('chart').innerHTML=v.map((x,i)=>x==null?'':`<rect style="fill:var(--acc)" x="${35+i*w}" y="${Math.min(y(x),y(0))}" width="${w*.8}" height="${Math.abs(y(x)-y(0))}"/>`).join('')+
   `<text x="0" y="18">${f(hi)}</text><text x="0" y="153">${f(lo)}</text><text x="35" y="172">${t[0].slice(5)}</text><text x="335" y="172" text-anchor="end">${t[t.length-1].slice(5)}</text>`;
- $('table').innerHTML='<tr><th>日付</th><th>天気</th><th>最高℃</th><th>最低℃</th><th>湿度%</th><th>日射MJ</th><th>日照h</th></tr>'+
-  t.map((day,i)=>`<tr><td>${day}</td><td>${days.weather_code[i]==null?'-':sky(days.weather_code[i])}</td><td>${f(days.temperature_2m_max[i])}</td><td>${f(days.temperature_2m_min[i])}</td><td>${f(days.relative_humidity_2m_mean[i],0)}</td><td>${f(days.shortwave_radiation_sum[i])}</td><td>${f(days.sunshine_duration[i])}</td></tr>`).reverse().join('');
+ $('table').innerHTML='<tr><th>日付</th><th>天気</th><th>降水mm</th><th>最高℃</th><th>最低℃</th><th>湿度%</th><th>日射MJ</th><th>日照h</th></tr>'+
+  t.map((day,i)=>`<tr><td>${day}</td><td>${days.weather_code[i]==null?'-':sky(days.weather_code[i])}</td><td>${f(days.precipitation_sum[i])}</td><td>${f(days.temperature_2m_max[i])}</td><td>${f(days.temperature_2m_min[i])}</td><td>${f(days.relative_humidity_2m_mean[i],0)}</td><td>${f(days.shortwave_radiation_sum[i])}</td><td>${f(days.sunshine_duration[i])}</td></tr>`).reverse().join('');
 }
 const iso=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
 $('from').value=iso(13);$('to').value=iso(0);
