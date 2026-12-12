@@ -88,8 +88,8 @@ function draw(){
  const lo=Math.min(0,...ok),hi=Math.max(1,...ok),y=x=>150-(x-lo)/(hi-lo)*135,w=300/t.length;
  $('chart').innerHTML=v.map((x,i)=>x==null?'':`<rect style="fill:var(--acc)" x="${35+i*w}" y="${Math.min(y(x),y(0))}" width="${w*.8}" height="${Math.abs(y(x)-y(0))}"/>`).join('')+
   `<text x="0" y="18">${f(hi)}</text><text x="0" y="153">${f(lo)}</text><text x="35" y="172">${t[0].slice(5)}</text><text x="335" y="172" text-anchor="end">${t[t.length-1].slice(5)}</text>`;
- $('table').innerHTML='<tr><th>日付</th><th>天気</th><th>降水mm</th><th>最高℃</th><th>最低℃</th><th>湿度%</th><th>日射MJ</th><th>日照h</th></tr>'+
-  t.map((day,i)=>`<tr><td>${day}</td><td>${days.weather_code[i]==null?'-':sky(days.weather_code[i])}</td><td>${f(days.precipitation_sum[i])}</td><td>${f(days.temperature_2m_max[i])}</td><td>${f(days.temperature_2m_min[i])}</td><td>${f(days.relative_humidity_2m_mean[i],0)}</td><td>${f(days.shortwave_radiation_sum[i])}</td><td>${f(days.sunshine_duration[i])}</td></tr>`).reverse().join('');
+ $('table').innerHTML='<tr><th>日付</th><th>天気</th><th>最高℃</th><th>最低℃</th><th>降水mm</th><th>湿度%</th><th>日射MJ</th><th>日照h</th></tr>'+
+  t.map((day,i)=>`<tr><td>${day}</td><td>${days.weather_code[i]==null?'-':sky(days.weather_code[i])}</td><td>${f(days.temperature_2m_max[i])}</td><td>${f(days.temperature_2m_min[i])}</td><td>${f(days.precipitation_sum[i])}</td><td>${f(days.relative_humidity_2m_mean[i],0)}</td><td>${f(days.shortwave_radiation_sum[i])}</td><td>${f(days.sunshine_duration[i])}</td></tr>`).reverse().join('');
 }
 const iso=n=>new Date(Date.now()-n*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
 $('from').value=iso(13);$('to').value=iso(0);
