@@ -69,7 +69,7 @@ async function current(){
   const j=(await get('https://api.open-meteo.com/v1/forecast?'+PLACE+'&current=temperature_2m,relative_humidity_2m,weather_code,shortwave_radiation,precipitation&daily=precipitation_sum&forecast_days=1'));const c=j.current;
   $('time').textContent=c.time.replace('T',' ')+' 時点';
   $('temp').textContent=f(c.temperature_2m)+'℃';
-  $('now').textContent=`${sky(c.weather_code)}　湿度 ${c.relative_humidity_2m}%　日射 ${f(c.shortwave_radiation,0)} W/㎡　降水 ${f(c.precipitation)} mm（今日の合計 ${f(j.daily.precipitation_sum[0])} mm・予報含む）`;
+  $('now').textContent=`${sky(c.weather_code)}　降水 ${f(c.precipitation)} mm（今日の合計 ${f(j.daily.precipitation_sum[0])} mm・予報含む）　湿度 ${c.relative_humidity_2m}%　日射 ${f(c.shortwave_radiation,0)} W/㎡`;
  }catch(e){$('time').textContent='取得できませんでした。通信を確認して「更新する」を押してください。'}
 }
 async function history(){
